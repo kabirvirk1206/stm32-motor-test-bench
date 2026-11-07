@@ -4,6 +4,7 @@
 // so overflows are counted in software to extend the timer to 32 bits.
 #include "bench.h"
 
+#define MIN_PERIOD_US   2000UL       // shorter gaps = flicker at a slot edge, not a real slot
 #define STOP_TIMEOUT_MS 2000UL       // no edge for 2 s = shaft stopped
 
 static TIM_HandleTypeDef *tim;
@@ -32,6 +33,7 @@ void tach_on_capture(TIM_HandleTypeDef *htim)
     uint32_t ts = (w << 16) | ccr;                // 32-bit time in us
 
     uint32_t period = ts - last_ts;
+    if (pcount > 0 && period < MIN_PERIOD_US) return;   // ignore flicker, keep last_ts
     last_ts = ts;
     last_edge_ms = HAL_GetTick();
     if (pcount == 0) { pcount = 1; return; }      // first edge: nothing to measure yet
