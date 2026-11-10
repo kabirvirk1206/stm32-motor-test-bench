@@ -30,6 +30,9 @@ void tach_on_capture(TIM_HandleTypeDef *htim)
 {
     uint32_t ccr = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
     uint32_t w = wraps;
+    // Edge right after a wrap: the overflow is still pending (HAL handles capture first),
+    // so it isn't in `wraps` yet. A small capture value with the flag set means count it now.
+    if (__HAL_TIM_GET_FLAG(htim, TIM_FLAG_UPDATE) && ccr < 0x8000) w++;
     uint32_t ts = (w << 16) | ccr;                // 32-bit time in us
 
     uint32_t period = ts - last_ts;
