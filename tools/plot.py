@@ -13,10 +13,10 @@ STALL_RATIO = 0.95        # stall = measured below 95% of commanded
 df = pd.read_csv(sys.argv[1])
 df = df[df.step_rate > 0]
 
-# Use only the last 2.5 s of each 5 s dwell, after the speed has settled.
+# Use only the last 4 s of each 15 s dwell, once a full turn at the new rate has been measured.
 rows = []
 for rate, g in df.groupby("step_rate"):
-    g = g[g.t_ms >= g.t_ms.min() + 2500]
+    g = g[g.t_ms >= g.t_ms.min() + 11000]
     rows.append({
         "rate": rate,
         "cmd_rpm": 60 * rate / STEPS_PER_REV,

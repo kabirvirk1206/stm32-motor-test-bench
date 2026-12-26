@@ -5,7 +5,8 @@
 #include "bench.h"
 
 #define MIN_PERIOD_US   2000UL       // shorter gaps = flicker at a slot edge, not a real slot
-#define STOP_TIMEOUT_MS 2000UL       // no edge for 2 s = shaft stopped
+#define STOP_TIMEOUT_MS 8000UL       // no edge for 8 s = shaft stopped. Slots are 1024/rate s apart
+                                     // (2.05 s at 500 steps/s), so 2 s read 0 RPM below ~512 steps/s
 
 static TIM_HandleTypeDef *tim;
 static volatile uint32_t wraps;                   // overflow count (upper bits of the time)

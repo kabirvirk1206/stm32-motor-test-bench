@@ -20,10 +20,10 @@ extern TIM_HandleTypeDef  htim4;    // tachometer capture
 extern ADC_HandleTypeDef  hadc1;    // shunt voltage
 
 #define LOG_PERIOD_MS   100
-#define SWEEP_START     200        // half-steps/s
+#define SWEEP_START     500        // half-steps/s (slow rates need a longer tach timeout)
 #define SWEEP_STEP      50
 #define SWEEP_END       1200       // past the stall (~750)
-#define SWEEP_DWELL_MS  5000       // hold each rate 5 s so the speed settles
+#define SWEEP_DWELL_MS  15000      // hold each rate 15 s: one turn takes 8.2 s at 500 steps/s
 
 static uint32_t last_log_ms, sweep_ms;
 static bool sweeping;

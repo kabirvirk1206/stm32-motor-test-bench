@@ -28,10 +28,10 @@ TIM3 CH1 PWM (PA6) <-- servo.c --> SG90
 ```
 
 - **Stepper** (`stepper.c`). TIM2 counts at 1 MHz. Each update interrupt writes the next of 8 half-step coil patterns, and the auto-reload sets the rate: ARR = 1,000,000 / rate − 1. The coils are written through BSRR, so set and clear happen in one atomic write and an interrupt can't corrupt a read-modify-write. The coils are switched off when stopped, because an idle stepper still draws current and heats up. About 4096 half-steps make one output-shaft turn.
-- **Tachometer** (`tach.c`). A printed 4-slot disc breaks the laser beam. TIM4 timestamps each edge at 1 MHz. TIM4 is 16-bit and wraps every 65.5 ms, but near stall the slots are over a second apart, so overflows are counted in software to make a 32-bit timestamp. An edge that lands just after a wrap, while the overflow is still pending, is detected and counted correctly. RPM comes from the sum of the last 4 periods (one full turn), which cancels spacing errors between the printed slots. Gaps under 2 ms are treated as beam flicker at a slot edge and ignored.
+- **Tachometer** (`tach.c`). A printed 4-slot disc breaks the laser beam. TIM4 timestamps each edge at 1 MHz. TIM4 is 16-bit and wraps every 65.5 ms, but near stall the slots are over a second apart, so overflows are counted in software to make a 32-bit timestamp. An edge that lands just after a wrap, while the overflow is still pending, is detected and counted correctly. RPM comes from the sum of the last 4 periods (one full turn), which cancels spacing errors between the printed slots. Gaps under 2 ms are treated as beam flicker at a slot edge and ignored. No edge for 8 s means the shaft has stopped (slots are 1024/rate seconds apart, so a shorter timeout would read 0 RPM at slow rates).
 - **Current** (`current.c`). The 1 Ω shunt sits in the driver's ground return, so the ADC reads I × 1 Ω directly. The ADC converts nonstop into a 256-sample circular DMA buffer, and each half is averaged while DMA fills the other, with no CPU work per sample. `z` zeroes the offset with the motor stopped. The maths is all integer, because newlib-nano has no float printf.
 - **Servo** (`servo.c`). TIM3 at 1 MHz with ARR 19,999 gives a 20 ms period, and CCR1 is the pulse width in µs, clamped to 1000–2000. Preload means a new width starts at the next period, never mid-pulse.
-- **App** (`app.c`). Commands come in over USART2 (interrupt receive), and a CSV line goes out every 100 ms. The sweep starts at 200 half-steps/s and adds 50 every 5 s, to let the speed settle, until 1200.
+- **App** (`app.c`). Commands come in over USART2 (interrupt receive), and a CSV line goes out every 100 ms. The sweep starts at 500 half-steps/s and adds 50 every 15 s until 1200. Each step is long because RPM is measured over one full turn, which takes 8.2 s at 500 half-steps/s.
 
 | Command | Does |
 |---|---|
@@ -94,7 +94,7 @@ python tools/log.py COM5 --sweep        # zero the current, run the sweep, save 
 python tools/plot.py data/run_<time>.csv  # measured vs commanded RPM + current, stall marked
 ```
 
-`plot.py` uses the last 2.5 s of each 5 s step, once the speed has settled. It marks the stall at the first rate where the measured RPM falls below 95 % of commanded, and prints the stall point, the tracking error below stall and the current range.
+`plot.py` uses the last 4 s of each 15 s step, once a full turn at the new rate has been measured. It marks the stall at the first rate where the measured RPM falls below 95 % of commanded, and prints the stall point, the tracking error below stall and the current range.
 
 ## Verification
 
